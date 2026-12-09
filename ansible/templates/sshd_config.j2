@@ -1,0 +1,24 @@
+# {{ ansible_managed }}
+# Changes made by hand will be overwritten on the next run.
+
+Port {{ hardened_ssh_port }}
+
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AllowUsers {{ ansible_user }}
+MaxAuthTries 3
+LoginGraceTime 30
+
+UsePAM yes
+X11Forwarding no
+PrintMotd no
+
+AcceptEnv LANG LC_*
+Subsystem sftp /usr/lib/openssh/sftp-server
+
+# sshd keeps the first value it reads, so the include goes last:
+# cloud-init drops a 50-cloud-init.conf here that turns PasswordAuthentication
+# back on, and it would win if this line was at the top.
+Include /etc/ssh/sshd_config.d/*.conf
