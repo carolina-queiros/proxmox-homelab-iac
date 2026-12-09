@@ -14,9 +14,27 @@
           - qemu-guest-agent
           - docker.io
           - docker-compose
+          - python3-systemd
         state: present
         update_cache: true
         cache_valid_time: 3600
+
+    # Debian 12 logs to journald and has no /var/log/auth.log, so the
+    # default sshd jail can't find a log file and fail2ban exits on start.
+    # Reading from the systemd journal instead fixes it.
+    - name: Configure the fail2ban sshd jail to read from journald
+      ansible.builtin.copy:
+        dest: /etc/fail2ban/jail.d/sshd.local
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # {{ ansible_managed }}
+          [sshd]
+          enabled = true
+          backend = systemd
+          port = {{ hardened_ssh_port }}
+      notify: Restart fail2ban
 
     - name: Make sure qemu-guest-agent, docker and fail2ban are running
       ansible.builtin.service:
@@ -60,6 +78,11 @@
         direction: incoming
 
   handlers:
+    - name: Restart fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        state: restarted
+
     - name: Restart sshd
       ansible.builtin.service:
         name: ssh
