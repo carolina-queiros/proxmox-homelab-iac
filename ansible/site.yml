@@ -29,7 +29,7 @@
         group: root
         mode: "0644"
         content: |
-          # Managed by Ansible (proxmox-gitops-iac)
+          # Managed by Ansible (proxmox-homelab-iac)
           [sshd]
           enabled = true
           backend = systemd
@@ -76,6 +76,22 @@
         state: enabled
         policy: deny
         direction: incoming
+
+    # sshd -t only checks syntax, an empty file passes it. sshd -T prints the
+    # settings sshd will actually use, so check the ones that matter.
+    - name: Read the effective sshd settings
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_effective
+      changed_when: false
+
+    - name: Fail if sshd is not hardened
+      ansible.builtin.assert:
+        that:
+          - "'passwordauthentication no' in sshd_effective.stdout_lines"
+          - "'kbdinteractiveauthentication no' in sshd_effective.stdout_lines"
+          - "'permitrootlogin no' in sshd_effective.stdout_lines"
+        fail_msg: "sshd is not using the hardened settings, check templates/sshd_config.j2"
+        success_msg: "sshd hardening is in place"
 
   handlers:
     - name: Restart fail2ban
