@@ -58,7 +58,7 @@ What the VM looks like after the playbook (sshd settings, ufw, fail2ban, service
 
 CI was green the whole time and the real VM still found three problems, so this section is probably the most useful part of the repo.
 
-**My sshd template was empty.** I messed up a shell command, it overwrote `sshd_config.j2` with nothing, and I committed it without looking at the diff. `sshd -t` didn't complain because an empty file is valid config, so Ansible happily deployed it. That meant password login was still on, and the sftp subsystem was gone. The next Ansible run failed with "Incorrect sudo password", which sent me in the wrong direction for a bit. What actually helped was `journalctl -u ssh`, which said `subsystem request for sftp ... subsystem not found`. From there I found the empty file. What I took from it: `validate` only tells you the syntax is fine, not that your settings are actually there. I also check `git diff --stat` before committing now.
+**My sshd template was empty.** I messed up a shell command, it overwrote `sshd_config.j2` with nothing, and I committed it without looking at the diff. `sshd -t` didn't complain because an empty file is valid config, so Ansible happily deployed it. That meant password login was still on, and the sftp subsystem was gone. The next Ansible run failed with "Incorrect sudo password", which sent me in the wrong direction for a bit. What actually helped was `journalctl -u ssh`, which said `subsystem request for sftp ... subsystem not found`. From there I found the empty file. What I took from it: `validate` only tells you the syntax is fine, not that your settings are actually there. I also check `git diff --stat` before committing now, and the playbook runs `sshd -T` after the deploy and fails if password or root login is still allowed.
 
 **fail2ban kept dying on Debian 12.** It showed up as `changed` on every single run, which made no sense for a service that should already be running. The logs said `Have not found any log file for sshd jail`. Debian 12 logs to journald and there's no `/var/log/auth.log` anymore, so the default jail has nothing to read and fail2ban quits right after it starts. The fix was a small `jail.d/sshd.local` with `backend = systemd`.
 
@@ -97,7 +97,7 @@ The IPs in `ansible/inventory/hosts.ini` need to match the ones in `vm_nodes` (`
 
 ## TODO
 
-- [ ] check `sshd -T` after the restart and fail if password login is still on, so an empty template can't get through again
+- [x] check `sshd -T` after the restart and fail if password login is still on, so an empty template can't get through again
 - [ ] run the Terraform part on a real Proxmox node
 - [ ] build the Ansible inventory from `tofu output` so the IPs aren't in two places
 - [ ] move to Debian 13 (Debian 12 left regular support in July 2026)
