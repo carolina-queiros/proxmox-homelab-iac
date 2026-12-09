@@ -29,7 +29,7 @@
         group: root
         mode: "0644"
         content: |
-          # {{ ansible_managed }}
+          # Managed by Ansible (proxmox-gitops-iac)
           [sshd]
           enabled = true
           backend = systemd
